@@ -1,0 +1,269 @@
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Pong @Ethereum_OS</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link
+    rel="stylesheet"
+    href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css"
+  />
+  <style>
+    #gameCanvas {
+      max-width: 600px;
+      width: 100%;
+      background-color: transparent;
+      display: block;
+      margin: 0 auto;
+      border-radius: 0.5rem;
+      position: relative;
+      z-index: 10;
+      box-shadow: 0 0 15px rgba(255, 255, 255, 0.6);
+    }
+    body {
+      background-color: #111827;
+    }
+  </style>
+</head>
+<body class="bg-gray-900 text-gray-100 flex flex-col min-h-screen relative overflow-hidden">
+  <img
+    src="https://pbs.twimg.com/profile_banners/1900189639371055104/1748432096/1500x500"
+    alt="A dynamic and colorful abstract digital art background with vibrant blue, purple, and pink hues blending smoothly, featuring soft glowing light effects and subtle geometric shapes"
+    class="fixed inset-0 w-full h-full object-cover -z-10 brightness-75"
+  />
+
+  <header class="p-4 bg-gray-900 bg-opacity-80 shadow-md text-center backdrop-blur-sm">
+    <h1 class="text-3xl font-bold font-mono text-white drop-shadow-md">Pong @Ethereum_OS</h1>
+    <p class="mt-1 text-gray-300 drop-shadow-sm">Ball bounces, control left/right paddle.</p>
+    <p class="text-gray-400 mt-1 drop-shadow-sm font-bold text-xl">X : kimakau High</p>
+  </header>
+
+  <main class="flex-grow flex flex-col items-center justify-center px-4 py-6">
+    <canvas id="gameCanvas" width="600" height="400" aria-label="Pong game canvas"></canvas>
+    <div class="mt-6 flex justify-center space-x-8 text-lg font-semibold text-white drop-shadow-md">
+      <div class="flex items-center space-x-2">
+        <i class="fas fa-user text-green-300"></i>
+        <span>Player: <span id="playerScore">0</span></span>
+      </div>
+      <div class="flex items-center space-x-2">
+        <i class="fas fa-robot text-red-400"></i>
+        <span>Computer: <span id="computerScore">0</span></span>
+      </div>
+    </div>
+    <p class="mt-6 max-w-md text-center text-gray-300 drop-shadow-sm">
+      Use left and right arrow keys or A and D keys to move the player paddle.
+    </p>
+  </main>
+
+  <footer class="p-4 bg-gray-900 bg-opacity-80 text-center text-gray-400 text-sm backdrop-blur-sm drop-shadow-sm">
+    &copy; 2024 Pong @Ethereum_OS
+  </footer>
+
+  <script>
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+
+    // Game settings
+    const paddleWidth = 100;
+    const paddleHeight = 15;
+    const paddleSpeed = 7;
+    const ballRadius = 10;
+
+    // Player paddle - bright cyan
+    const player = {
+      x: canvas.width / 2 - paddleWidth / 2,
+      y: canvas.height - paddleHeight - 10,
+      width: paddleWidth,
+      height: paddleHeight,
+      speed: 0,
+      color: "#0ff", // bright cyan
+    };
+
+    // Computer paddle - bright orange
+    const computer = {
+      x: canvas.width / 2 - paddleWidth / 2,
+      y: 10,
+      width: paddleWidth,
+      height: paddleHeight,
+      speed: 4,
+      color: "#ff6f00", // bright orange
+    };
+
+    // Ball - bright white
+    const ball = {
+      x: canvas.width / 2,
+      y: canvas.height / 2,
+      radius: ballRadius,
+      speedX: 5 * (Math.random() > 0.5 ? 1 : -1),
+      speedY: 5 * (Math.random() > 0.5 ? 1 : -1),
+      color: "#ffffff", // white
+    };
+
+    // Scores
+    let playerScore = 0;
+    let computerScore = 0;
+
+    // Controls state
+    const keys = {
+      left: false,
+      right: false,
+    };
+
+    // Event listeners for controls
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowLeft" || e.key.toLowerCase() === "a") {
+        keys.left = true;
+      }
+      if (e.key === "ArrowRight" || e.key.toLowerCase() === "d") {
+        keys.right = true;
+      }
+    });
+
+    window.addEventListener("keyup", (e) => {
+      if (e.key === "ArrowLeft" || e.key.toLowerCase() === "a") {
+        keys.left = false;
+      }
+      if (e.key === "ArrowRight" || e.key.toLowerCase() === "d") {
+        keys.right = false;
+      }
+    });
+
+    function resetBall() {
+      ball.x = canvas.width / 2;
+      ball.y = canvas.height / 2;
+      ball.speedX = 5 * (Math.random() > 0.5 ? 1 : -1);
+      ball.speedY = 5 * (Math.random() > 0.5 ? 1 : -1);
+    }
+
+    function drawRect(x, y, w, h, color) {
+      ctx.fillStyle = color;
+      ctx.shadowColor = color;
+      ctx.shadowBlur = 15;
+      ctx.fillRect(x, y, w, h);
+      ctx.shadowBlur = 0;
+    }
+
+    function drawCircle(x, y, r, color) {
+      ctx.fillStyle = color;
+      ctx.shadowColor = color;
+      ctx.shadowBlur = 20;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+    }
+
+    function drawNet() {
+      const netWidth = 4;
+      const netHeight = 20;
+      const netColor = "#ffffff"; // white
+      for (let i = 0; i < canvas.height; i += netHeight * 2) {
+        drawRect(canvas.width / 2 - netWidth / 2, i, netWidth, netHeight, netColor);
+      }
+    }
+
+    function update() {
+      // Move player paddle
+      if (keys.left) {
+        player.x -= paddleSpeed;
+      }
+      if (keys.right) {
+        player.x += paddleSpeed;
+      }
+      // Clamp player paddle inside canvas
+      if (player.x < 0) player.x = 0;
+      if (player.x + player.width > canvas.width) player.x = canvas.width - player.width;
+
+      // Simple AI for computer paddle
+      // Move computer paddle toward ball's x position with some speed limit
+      if (ball.x < computer.x + computer.width / 2) {
+        computer.x -= computer.speed;
+      } else if (ball.x > computer.x + computer.width / 2) {
+        computer.x += computer.speed;
+      }
+      // Clamp computer paddle inside canvas
+      if (computer.x < 0) computer.x = 0;
+      if (computer.x + computer.width > canvas.width) computer.x = canvas.width - computer.width;
+
+      // Move ball
+      ball.x += ball.speedX;
+      ball.y += ball.speedY;
+
+      // Ball collision with left and right walls
+      if (ball.x - ball.radius < 0) {
+        ball.x = ball.radius;
+        ball.speedX = -ball.speedX;
+      }
+      if (ball.x + ball.radius > canvas.width) {
+        ball.x = canvas.width - ball.radius;
+        ball.speedX = -ball.speedX;
+      }
+
+      // Ball collision with player paddle
+      if (
+        ball.y + ball.radius > player.y &&
+        ball.x > player.x &&
+        ball.x < player.x + player.width
+      ) {
+        ball.y = player.y - ball.radius;
+        ball.speedY = -ball.speedY;
+
+        // Add some spin based on where the ball hits the paddle
+        let hitPos = ball.x - (player.x + player.width / 2);
+        ball.speedX = hitPos * 0.25;
+      }
+
+      // Ball collision with computer paddle
+      if (
+        ball.y - ball.radius < computer.y + computer.height &&
+        ball.x > computer.x &&
+        ball.x < computer.x + computer.width
+      ) {
+        ball.y = computer.y + computer.height + ball.radius;
+        ball.speedY = -ball.speedY;
+
+        // Add some spin based on where the ball hits the paddle
+        let hitPos = ball.x - (computer.x + computer.width / 2);
+        ball.speedX = hitPos * 0.25;
+      }
+
+      // Check if ball goes out of bottom (player missed)
+      if (ball.y - ball.radius > canvas.height) {
+        computerScore++;
+        document.getElementById("computerScore").textContent = computerScore;
+        resetBall();
+      }
+
+      // Check if ball goes out of top (computer missed)
+      if (ball.y + ball.radius < 0) {
+        playerScore++;
+        document.getElementById("playerScore").textContent = playerScore;
+        resetBall();
+      }
+    }
+
+    function draw() {
+      // Clear canvas
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Draw net
+      drawNet();
+
+      // Draw paddles
+      drawRect(player.x, player.y, player.width, player.height, player.color);
+      drawRect(computer.x, computer.y, computer.width, computer.height, computer.color);
+
+      // Draw ball
+      drawCircle(ball.x, ball.y, ball.radius, ball.color);
+    }
+
+    function gameLoop() {
+      update();
+      draw();
+      requestAnimationFrame(gameLoop);
+    }
+
+    gameLoop();
+  </script>
+</body>
+</html>
